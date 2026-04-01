@@ -1,0 +1,48 @@
+date,experiment,val_bpb,val_bpb_ttt,artifact_mb,artifact_valid,category,outcome,description
+2026-03-24,sota_baseline_v4,1.1282,,17.04,false,infrastructure,baseline,First successful run - no FA3/zstd
+2026-03-24,baseline_zstd_fa3,1.1285,,17.04,false,infrastructure,same,Still no zstd/FA3
+2026-03-24,infra_fix_v2,1.1233,,16.34,false,infrastructure,improved,FA3+zstd working - 7007 steps - over 16MB
+2026-03-24,legacy_format,1.1237,,15.96,true,compression,improved,Legacy torch.save - first valid submission
+2026-03-25,depth_recurrence_512d,1.1591,,10.70,true,architecture,regressed,Weight sharing layers 7-10 with 3-6
+2026-03-25,speed_cleanup_gptq10,1.1232,,15.79,true,optimization,new_best,Code cleanup + 10 GPTQ clips
+2026-03-25,warmdown3800,1.1234,,16.28,false,training,regressed,Warmdown 3500->3800
+2026-03-25,ema_swa_blend,1.1232,,16.10,false,training,same,SWA blend adds no benefit
+2026-03-25,ema_decay_0998,1.1229,,16.10,false,training,improved_invalid,EMA 0.998 better BPB but over 16MB
+2026-03-25,ema098_gptq5,1.1232,,15.92,true,quantization,same,EMA 0.998 + 5 clips
+2026-03-25,ema098_adaptive_gptq,1.1233,,16.81,false,quantization,failed,Adaptive GPTQ - way over 16MB
+2026-03-25,int5_mlp_ema098,1.1427,,13.78,true,quantization,regressed,Int5 MLP quantization - devastating
+2026-03-25,working_qat_fix,1.1236,,16.46,false,quantization,same,Weight-replacement QAT
+2026-03-25,ste_qat_in_forward,1.1233,,16.01,false,quantization,same,STE QAT in forward pass
+2026-03-25,match_sota_qat_cleanup,1.1230,,16.08,false,quantization,improved_invalid,Best BPB yet but 80KB over
+2026-03-25,qat_10clip_codeclean,1.1236,,16.14,false,quantization,regressed,QAT + 10 clips over 16MB
+2026-03-25,qat_prune_fallback,1.1427,,14.65,true,quantization,regressed,Pruning +/-1 values - catastrophic
+2026-03-25,qat015_10clips_legacy,1.1234,,15.93,true,quantization,same,QAT + 10 clips + legacy format
+2026-03-26,qat015_7clips_restore,1.1231,,16.03,false,quantization,invalid,QAT + 7 clips - 32KB over
+2026-03-26,ttt_lora_eval,1.2669,,15.96,true,ttt,regressed,LoRA TTT - eval_seq mismatch
+2026-03-26,label_smoothing_002,1.1444,,15.50,true,training,regressed,Label smoothing eps=0.02
+2026-03-26,brotli_ema098,1.1246,,15.50,true,compression,regressed,Brotli + EMA 0.998 + SWA enabled
+2026-03-26,brotli_ema098_noswa,1.1226,,15.47,true,compression,new_best,Brotli-10 + EMA 0.998 + SWA disabled
+2026-03-26,5clips_brotli_ema098,1.1236,,15.50,true,quantization,regressed,5 GPTQ clips worse than 10
+2026-03-26,ema_decay_0999,1.1293,,15.50,true,training,regressed,EMA 0.999 too broad
+2026-03-26,15clips_brotli_ema098,1.1234,,15.50,true,quantization,same,15 clips same as 10
+2026-03-26,qat020_brotli_ema098,1.1234,,15.50,true,quantization,regressed,QAT threshold 0.20 hurts
+2026-03-27,mtp1_head_aux_loss,1.1339,,15.50,true,training,regressed,MTP auxiliary loss
+2026-03-27,noqat_brotli_ema098,1.1233,,15.50,true,quantization,regressed,No QAT worse - QAT 0.15 optimal
+2026-03-27,bigram4096_brotli_ema098,1.1244,,15.80,true,architecture,regressed,BigramHash 4096 buckets - undertrained
+2026-03-27,ve3layers_8_9_10,1.1241,,15.50,true,architecture,regressed,VE on 3 layers - layer 8 too early
+2026-03-27,batch524k_more_steps,1.1256,,15.50,true,training,regressed,Smaller batch 524K tokens
+2026-03-27,cosine_warmdown,1.1236,,15.50,true,training,regressed,Cosine warmdown schedule
+2026-03-27,leaky_relu_05_squared,1.1207,,15.56,true,architecture,new_best,LeakyReLU(0.5)^2 activation
+2026-03-28,leaky_relu_07_squared,1.1242,,15.56,true,architecture,regressed,LeakyReLU slope=0.7 too symmetric
+2026-03-28,ttt_legal_score_first_v2,1.1208,1.1436,15.56,true,ttt,regressed,TTT SOTA defaults - catastrophic forgetting
+2026-03-28,ttt_conservative_lr0005_ep1,1.1215,1.1203,15.56,true,ttt,new_best,Conservative TTT - first TTT win
+2026-03-28,ttt_freeze6_lr0005_ep1,,1.1208,15.56,true,ttt,regressed,TTT freeze blocks 0-5
+2026-03-28,ttt_anchor_alpha_0003,1.1208,1.1200,15.56,true,ttt,new_best,Anchor regularization - mostly variance
+2026-03-28,ttt_lr001_noanchor,,1.1204,15.56,true,ttt,regressed,TTT lr=0.001 slightly worse
+2026-03-28,ttt_2ep_lr0005,1.1204,1.1198,15.56,true,ttt,new_best,2 epoch TTT - current best
+2026-03-28,bigram1536_512d_noproj,1.1217,1.1213,15.89,true,architecture,regressed,Full-dim bigram embeddings - undertrained
+2026-03-28,grad_clip_1.0,1.1214,,15.56,true,training,regressed,Grad clip 1.0 - hurts at 8GPU scale
+2026-03-29,ttt_adam_lr001,1.1204,1.2620,15.56,true,ttt,regressed,Adam TTT - catastrophic overfitting
+2026-03-29,grouped_int6_g128,1.1203,1.1200,15.56,true,quantization,same,Grouped int6 quant - negligible
+2026-03-29,eval_seq4096_ntk_extrap,,1.5502,15.56,true,evaluation,regressed,4096 eval context - RoPE fails
+2026-03-29,temp_sweep_eval,1.1212,1.1203,15.56,true,evaluation,same,Temperature sweep - T=1.0 optimal

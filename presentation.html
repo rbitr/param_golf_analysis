@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auto-Research: Using Claude Code to Optimize ML Training</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/theme/black.min.css">
+<style>
+  :root {
+    --r-background-color: #1a1a2e;
+    --r-main-font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --r-heading-font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --r-main-color: #e0e0e0;
+    --r-heading-color: #ffffff;
+    --r-link-color: #64b5f6;
+  }
+  .reveal { font-size: 32px; }
+  .reveal h1 { font-size: 2.2em; font-weight: 700; }
+  .reveal h2 { font-size: 1.6em; font-weight: 600; color: #64b5f6; }
+  .reveal h3 { font-size: 1.2em; font-weight: 600; color: #81c784; }
+
+  .reveal .subtitle { font-size: 0.7em; color: #aaa; margin-top: 0.5em; }
+  .reveal .dim { color: #888; }
+  .reveal .highlight { color: #ffd54f; font-weight: 600; }
+  .reveal .good { color: #81c784; }
+  .reveal .bad { color: #ef5350; }
+  .reveal .accent { color: #64b5f6; }
+
+  .reveal blockquote {
+    background: rgba(100, 181, 246, 0.1);
+    border-left: 4px solid #64b5f6;
+    padding: 0.8em 1.2em;
+    font-style: italic;
+    font-size: 0.85em;
+    width: 85%;
+    margin: 0.5em auto;
+  }
+  .reveal blockquote .attr {
+    display: block;
+    text-align: right;
+    font-style: normal;
+    font-size: 0.8em;
+    color: #888;
+    margin-top: 0.3em;
+  }
+
+  .reveal table { font-size: 0.65em; margin: 0 auto; }
+  .reveal table th { background: rgba(100, 181, 246, 0.2); color: #64b5f6; }
+  .reveal table td, .reveal table th { padding: 0.4em 0.8em; border: 1px solid #333; }
+  .reveal table tr:nth-child(even) { background: rgba(255,255,255,0.03); }
+
+  .reveal .two-col { display: flex; gap: 2em; align-items: flex-start; }
+  .reveal .two-col > div { flex: 1; }
+  .reveal .two-col.narrow-left > div:first-child { flex: 0.8; }
+
+  .reveal ul { font-size: 0.85em; }
+  .reveal li { margin-bottom: 0.4em; }
+
+  .reveal .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1em;
+    margin: 1em 0;
+  }
+  .reveal .stat-box {
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 1em;
+    text-align: center;
+  }
+  .reveal .stat-box .number {
+    font-size: 2em;
+    font-weight: 700;
+    color: #64b5f6;
+  }
+  .reveal .stat-box .label {
+    font-size: 0.6em;
+    color: #aaa;
+    margin-top: 0.3em;
+  }
+
+  .reveal .timeline {
+    text-align: left;
+    font-size: 0.7em;
+    position: relative;
+    padding-left: 2em;
+  }
+  .reveal .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0.5em;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #444;
+  }
+  .reveal .timeline .event {
+    position: relative;
+    margin-bottom: 0.8em;
+    padding-left: 1em;
+  }
+  .reveal .timeline .event::before {
+    content: '';
+    position: absolute;
+    left: -1.7em;
+    top: 0.4em;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #64b5f6;
+  }
+  .reveal .timeline .event.milestone::before {
+    background: #81c784;
+    width: 14px;
+    height: 14px;
+    left: -1.8em;
+  }
+
+  .reveal .arch-diagram {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 1.5em;
+    font-size: 0.7em;
+    text-align: center;
+  }
+  .reveal .arch-diagram .box {
+    display: inline-block;
+    background: rgba(100, 181, 246, 0.15);
+    border: 1px solid #64b5f6;
+    border-radius: 8px;
+    padding: 0.5em 1em;
+    margin: 0.3em;
+  }
+  .reveal .arch-diagram .arrow {
+    color: #666;
+    font-size: 1.5em;
+    vertical-align: middle;
+    margin: 0 0.3em;
+  }
+  .reveal .arch-diagram .box.green {
+    background: rgba(129, 199, 132, 0.15);
+    border-color: #81c784;
+  }
+  .reveal .arch-diagram .box.orange {
+    background: rgba(255, 183, 77, 0.15);
+    border-color: #ffb74d;
+  }
+
+  .reveal .demo-prompt {
+    background: rgba(255, 213, 79, 0.08);
+    border: 2px dashed #ffd54f;
+    border-radius: 12px;
+    padding: 1.5em 2em;
+    margin: 1em auto;
+    max-width: 85%;
+    text-align: left;
+  }
+  .reveal .demo-prompt .demo-label {
+    font-size: 0.6em;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #ffd54f;
+    margin-bottom: 0.8em;
+    font-weight: 700;
+  }
+  .reveal .demo-prompt code {
+    background: rgba(255,255,255,0.08);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+    font-size: 0.9em;
+    color: #81c784;
+  }
+  .reveal .demo-prompt .demo-file {
+    font-family: monospace;
+    color: #64b5f6;
+  }
+  .reveal .demo-prompt ul { font-size: 0.85em; margin-top: 0.5em; }
+  .reveal .demo-prompt li { color: #ccc; }
+
+  .reveal .small { font-size: 0.7em; }
+  .reveal .smaller { font-size: 0.6em; }
+
+  .reveal img {
+    max-width: 90%;
+    max-height: 70vh;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+
+  .reveal .insight-card {
+    background: rgba(129, 199, 132, 0.08);
+    border: 1px solid rgba(129, 199, 132, 0.3);
+    border-radius: 10px;
+    padding: 0.8em 1.2em;
+    margin: 0.5em 0;
+    text-align: left;
+    font-size: 0.8em;
+  }
+  .reveal .warning-card {
+    background: rgba(239, 83, 80, 0.08);
+    border: 1px solid rgba(239, 83, 80, 0.3);
+    border-radius: 10px;
+    padding: 0.8em 1.2em;
+    margin: 0.5em 0;
+    text-align: left;
+    font-size: 0.8em;
+  }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ===== TITLE ===== -->
+<section>
+  <h1>Auto-Research</h1>
+  <p class="subtitle" style="font-size:1em; color:#64b5f6;">Using Claude Code to Optimize ML Training</p>
+  <p class="subtitle">OpenAI Parameter Golf Challenge</p>
+  <p class="dim" style="font-size:0.5em; margin-top:2em;">March 2026</p>
+</section>
+
+<!-- ===== PART 1: BACKGROUND ===== -->
+<section>
+  <section>
+    <h2>The Age of Agentic Coding</h2>
+    <p class="dim subtitle">Autonomous AI agents writing real software</p>
+  </section>
+
+  <section>
+    <h3>FastRender: An AI-Built Web Browser</h3>
+    <p class="small" style="color:#888;">January 2026 &mdash; Cursor + GPT-5.2</p>
+    <blockquote>
+      "We built a browser with GPT-5.2 in Cursor. It ran uninterrupted for one week. It's 3M+ lines of code across thousands of files. The rendering engine is from-scratch in Rust with HTML parsing, CSS cascade, layout, text shaping, paint, and a custom JS VM."
+      <span class="attr">&mdash; Michael Truell, Cursor CEO</span>
+    </blockquote>
+    <ul>
+      <li>~2,000 concurrent agents, hierarchical swarm architecture</li>
+      <li>3M+ lines of Rust &mdash; <span class="dim">simple websites render, but far from WebKit parity</span></li>
+      <li>Code quality score: <span class="bad">2.1/5</span> <span class="dim">(tightly coupled, low modularity)</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h3>Claude's C Compiler</h3>
+    <p class="small" style="color:#888;">February 2026 &mdash; 16 Claude Opus 4.6 agents</p>
+    <blockquote>
+      "16 agents, each in its own Docker container, autonomously built a fully functional C compiler in Rust over ~2 weeks."
+      <span class="attr">&mdash; Nicholas Carlini, Anthropic</span>
+    </blockquote>
+    <ul>
+      <li><span class="good">99%</span> pass rate on GCC torture test suite</li>
+      <li>Can compile the <span class="highlight">Linux 6.9 kernel</span> (x86-64, ARM, RISC-V)</li>
+      <li>~100,000 lines of Rust across ~2,000 Claude Code sessions</li>
+      <li>Cost: ~$20,000 in API usage</li>
+    </ul>
+  </section>
+
+  <section>
+    <h3>Karpathy's Autoresearch</h3>
+    <p class="small" style="color:#888;">March 2026 &mdash; "The Karpathy Loop"</p>
+    <blockquote>
+      "I left autoresearch tuning nanochat for ~2 days on depth=12 model. It found ~20 changes that improved the validation loss. I tested these changes yesterday and all of them were additive and transferred to larger (depth=24) models."
+      <span class="attr">&mdash; Andrej Karpathy</span>
+    </blockquote>
+    <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">
+      <div class="stat-box"><div class="number">630</div><div class="label">lines of Python</div></div>
+      <div class="stat-box"><div class="number">700</div><div class="label">experiments in 2 days</div></div>
+      <div class="stat-box"><div class="number">20</div><div class="label">improvements found</div></div>
+      <div class="stat-box"><div class="number">11%</div><div class="label">speedup on benchmark</div></div>
+    </div>
+    <p class="small dim" style="margin-top:0.5em;">Shopify CEO adapted it overnight: <span class="good">19% validation improvement</span>, 0.8B model beat their 1.6B model</p>
+  </section>
+
+  <section>
+    <h3>The Pattern</h3>
+    <div class="two-col">
+      <div>
+        <p>These projects share a common approach:</p>
+        <ol class="small">
+          <li>Give an AI agent <span class="highlight">access to tools</span> (code, terminal, tests)</li>
+          <li>Define a <span class="highlight">clear objective</span> (compile, pass tests, lower loss)</li>
+          <li>Let it <span class="highlight">iterate autonomously</span></li>
+          <li>Human reviews and steers</li>
+        </ol>
+      </div>
+      <div>
+        <blockquote style="font-size:0.9em;">
+          "All LLM frontier labs will do this. It's the final boss battle."
+          <span class="attr">&mdash; Andrej Karpathy</span>
+        </blockquote>
+        <p class="small dim">We decided to try this ourselves on a competitive ML challenge.</p>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ===== PART 2: THE CHALLENGE ===== -->
+<section>
+  <section>
+    <h2>The Challenge</h2>
+    <p class="dim subtitle">OpenAI Parameter Golf</p>
+  </section>
+
+  <section>
+    <h3>Parameter Golf: The Rules</h3>
+    <p class="small">Train the best possible language model under extreme constraints:</p>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="number">16 MB</div><div class="label">max artifact size<br>(code + compressed model)</div></div>
+      <div class="stat-box"><div class="number">10 min</div><div class="label">max training time<br>(8xH100 SXM GPUs)</div></div>
+      <div class="stat-box"><div class="number">BPB</div><div class="label">metric: bits per byte<br>(FineWeb validation set)</div></div>
+    </div>
+    <p class="small dim" style="margin-top:1em;">$1M in compute credits sponsored by OpenAI &mdash; March 18 to April 30, 2026</p>
+    <p class="small dim">Inspired by NanoGPT Speedrunning &mdash; but optimizing <em>parameters</em>, not time or data</p>
+  </section>
+</section>
+
+<!-- ===== PART 3: OUR SETUP ===== -->
+<section>
+  <section>
+    <h2>Our Setup</h2>
+    <p class="dim subtitle">Architecture of the autonomous agent</p>
+  </section>
+
+  <section>
+    <h3>System Architecture</h3>
+    <div class="arch-diagram">
+      <div style="margin-bottom: 1.5em;">
+        <div class="box">Claude Code Agent</div>
+        <br><br>
+        <span class="arrow">&darr;</span> reads state <span style="margin:0 2em;"></span> <span class="arrow">&darr;</span> implements &amp; tests <span style="margin:0 2em;"></span> <span class="arrow">&darr;</span> records results
+      </div>
+      <div style="display:flex; justify-content: center; gap: 1em; flex-wrap: wrap;">
+        <div class="box green">Local A100<br><span class="smaller">Fast smoke tests<br>~90s, ~$0</span></div>
+        <div class="box orange">RunPod 8xH100<br><span class="smaller">Full evaluation<br>~20 min, ~$7/run</span></div>
+        <div class="box">Git Repo<br><span class="smaller">State, experiments,<br>ideas, budget</span></div>
+      </div>
+    </div>
+    <p class="small dim" style="margin-top:1em;">Two-tier compute: free local iteration + costly cloud validation</p>
+  </section>
+
+  <section>
+    <div class="demo-prompt">
+      <div class="demo-label">&#9654; Live Demo &mdash; RunPod Evaluation Script</div>
+      <p>Show how the agent programmatically spins up 8xH100 pods:</p>
+      <ul>
+        <li>Open <span class="demo-file">scripts/runpod_eval.py</span> in terminal</li>
+        <li>Walk through: pod creation via RunPod API, SSH upload, training invocation, result download, pod termination</li>
+        <li>Highlight the cost tracking &mdash; each run auto-appends to BUDGET.md</li>
+      </ul>
+      <p class="small dim" style="margin-top:0.5em;">Key point: the agent calls this script as a tool &mdash; it doesn't SSH manually.</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>The Agent Loop</h3>
+    <div style="font-size:0.75em; text-align:left; max-width:80%; margin:0 auto;">
+      <p><span class="accent">1. Assess</span> &mdash; Read CURRENT_BEST.md, BUDGET.md, past experiments, ideas list</p>
+      <p><span class="accent">2. Study</span> &mdash; Analyze leaderboard entries, read competitor code, form hypotheses</p>
+      <p><span class="accent">3. Choose</span> &mdash; Pick ONE experiment with a clear hypothesis and risk level</p>
+      <p><span class="accent">4. Implement</span> &mdash; Modify training script (focused changes, one variable at a time)</p>
+      <p><span class="accent">5. Local test</span> &mdash; Run on local A100 (~90 seconds) to validate</p>
+      <p><span class="accent">6. Evaluate</span> &mdash; If promising, run on 8xH100 via RunPod (~$7)</p>
+      <p><span class="accent">7. Record</span> &mdash; Save results, notes, analysis to experiments/</p>
+      <p><span class="accent">8. Commit &amp; exit</span> &mdash; One experiment per invocation</p>
+    </div>
+    <p class="small dim" style="margin-top:0.5em;">Each cycle is one Claude Code session. Human reviews async via git.</p>
+  </section>
+
+  <section>
+    <div class="demo-prompt">
+      <div class="demo-label">&#9654; Live Demo &mdash; Agent Instructions &amp; Runner</div>
+      <p>Show the two files that define the agent's behavior:</p>
+      <ul>
+        <li><span class="demo-file">AGENT_PROMPT.md</span> &mdash; the full system prompt<br>
+          <span class="small dim">Highlight: workflow steps, strategic guidance ("think like a researcher, not a hill climber"), budget discipline rules, communication channels</span></li>
+        <li><span class="demo-file">run_agent.sh</span> &mdash; the outer loop that invokes Claude Code<br>
+          <span class="small dim">Highlight: how simple it is &mdash; just <code>claude --print "$PROMPT"</code> in a loop</span></li>
+      </ul>
+      <p class="small dim" style="margin-top:0.5em;">Key point: the "scaffolding" is remarkably thin &mdash; most intelligence comes from the model + prompt.</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>Bootstrapping</h3>
+    <div class="two-col">
+      <div>
+        <p class="small"><span class="accent">What we provided:</span></p>
+        <ul class="small">
+          <li>Baseline training script (train_gpt.py)</li>
+          <li>Agent prompt with workflow instructions</li>
+          <li>RunPod evaluation script</li>
+          <li>Leaderboard entries to study</li>
+          <li>$1,000 compute budget</li>
+        </ul>
+      </div>
+      <div>
+        <p class="small"><span class="accent">What the agent manages:</span></p>
+        <ul class="small">
+          <li>CURRENT_BEST.md &mdash; progress tracking</li>
+          <li>BUDGET.md &mdash; spend tracking</li>
+          <li>ideas/README.md &mdash; research agenda</li>
+          <li>experiments/* &mdash; full experiment history</li>
+          <li>blockers/ &mdash; requests for human help</li>
+        </ul>
+      </div>
+    </div>
+    <p class="small dim" style="margin-top:1em;">Communication is entirely through files and git commits. No interactive chat.</p>
+  </section>
+
+  <section>
+    <div class="demo-prompt">
+      <div class="demo-label">&#9654; Live Demo &mdash; Agent State Files</div>
+      <p>Show how the agent maintains memory across sessions:</p>
+      <ul>
+        <li><span class="demo-file">CURRENT_BEST.md</span> &mdash; the agent's "working memory"<br>
+          <span class="small dim">Best score, key config, TTT status, dead ends, gap analysis vs SOTA. The agent reads this first every session.</span></li>
+        <li><span class="demo-file">ideas/README.md</span> &mdash; evolving research agenda<br>
+          <span class="small dim">Ideas marked [x] tried, [-] abandoned, [ ] untried. Shows strategic thinking.</span></li>
+      </ul>
+      <p class="small dim" style="margin-top:0.5em;">Key point: these files ARE the agent's long-term memory. No database, no vector store &mdash; just markdown.</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>Human-in-the-Loop (Loosely)</h3>
+    <ul>
+      <li>Human reviews git log periodically</li>
+      <li>Drops notes in <code>human_notes/</code> for the agent to read</li>
+      <li>Agent replies with <code>Agent:</code> prefix in those files</li>
+      <li>Interventions are rare but targeted:
+        <ul class="small">
+          <li><em>"Stop running multiple experiments per session"</em></li>
+          <li><em>"New leaderboard entry at 1.1194 &mdash; check out LeakyReLU"</em></li>
+          <li><em>"GPUs are idle &mdash; move pip installs to setup"</em></li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="demo-prompt">
+      <div class="demo-label">&#9654; Live Demo &mdash; Human/Agent Communication</div>
+      <p>Show the async feedback channel:</p>
+      <ul>
+        <li><span class="demo-file">human_notes/multiple_experiments.txt</span><br>
+          <span class="small dim">Human: "experiments are running multiple-per-session" &rarr; Agent acknowledges with <code>Agent:</code> reply</span></li>
+        <li><span class="demo-file">human_notes/leaderboard_update.txt</span><br>
+          <span class="small dim">Human tips off the agent about new SOTA entry &rarr; leads to the biggest single improvement (LeakyReLU)</span></li>
+      </ul>
+      <p class="small dim" style="margin-top:0.5em;">Key point: the most impactful human intervention was a 2-line note that led to -0.0019 BPB.</p>
+    </div>
+  </section>
+</section>
+
+<!-- ===== PART 4: RESULTS ===== -->
+<section>
+  <section>
+    <h2>Results</h2>
+    <p class="dim subtitle">6 days, 79 runs, $400 spent</p>
+  </section>
+
+  <section>
+    <h3>The Numbers</h3>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="number">1.1198</div><div class="label">best val_bpb<br>(SOTA: 1.1194)</div></div>
+      <div class="stat-box"><div class="number">0.0084</div><div class="label">total improvement<br>(from 1.1282 baseline)</div></div>
+      <div class="stat-box"><div class="number">0.0004</div><div class="label">gap to SOTA</div></div>
+    </div>
+    <div class="stat-grid" style="margin-top:0.5em;">
+      <div class="stat-box"><div class="number">79</div><div class="label">RunPod evaluations</div></div>
+      <div class="stat-box"><div class="number">$400</div><div class="label">of $1,000 budget</div></div>
+      <div class="stat-box"><div class="number">40</div><div class="label">agent sessions</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>BPB Over Time</h3>
+    <img src="plots/slide_bpb_over_time.png" alt="BPB over time">
+    <p class="smaller dim">Each dot is a RunPod evaluation. White line tracks best valid result. x = invalid (over 16MB).</p>
+  </section>
+
+  <section>
+    <h3>Budget Efficiency</h3>
+    <img src="plots/slide_budget.png" alt="Budget efficiency">
+    <p class="smaller dim">Steep drops = high-value discoveries. Long plateaus = diminishing returns.</p>
+  </section>
+
+  <section>
+    <h3>Improvements vs Regressions</h3>
+    <img src="plots/slide_deltas.png" alt="Improvements and regressions">
+    <p class="smaller dim">Green = improvement over running best. Red = regression. Log scale to show both.</p>
+  </section>
+
+  <section>
+    <h3>Outcomes by Category</h3>
+    <img src="plots/slide_categories.png" alt="Outcomes by category">
+    <p class="smaller dim">~75% of experiments regressed or failed &mdash; typical for frontier ML research.</p>
+  </section>
+
+  <section>
+    <h3>Milestone Timeline</h3>
+    <table>
+      <tr><th>Date</th><th>val_bpb</th><th>Experiment</th><th>Key Change</th></tr>
+      <tr><td>Mar 24</td><td>1.1282</td><td>sota_baseline_v4</td><td>First run (broken infra)</td></tr>
+      <tr><td>Mar 24</td><td>1.1233</td><td>infra_fix_v2</td><td>FA3 + zstd working</td></tr>
+      <tr><td>Mar 25</td><td>1.1232</td><td>speed_cleanup_gptq10</td><td>Code cleanup + 10 GPTQ clips</td></tr>
+      <tr><td>Mar 26</td><td class="good">1.1226</td><td>brotli_ema098_noswa</td><td>Brotli compression + EMA 0.998</td></tr>
+      <tr><td>Mar 27</td><td class="good">1.1207</td><td>leaky_relu_05_squared</td><td>LeakyReLU(0.5)&sup2; activation</td></tr>
+      <tr><td>Mar 28</td><td class="good">1.1198</td><td>ttt_2ep_lr0005</td><td>Test-Time Training (2 epochs)</td></tr>
+    </table>
+    <p class="smaller dim" style="margin-top:0.5em;">Leaderboard SOTA: 1.1194 &mdash; gap of 0.0004 BPB</p>
+  </section>
+
+  <section>
+    <h3>What Worked</h3>
+    <table>
+      <tr><th>Technique</th><th>BPB Impact</th><th>How</th></tr>
+      <tr><td>Brotli compression</td><td class="good">-0.0006</td><td>Saved 645KB vs zstd, unlocked EMA 0.998</td></tr>
+      <tr><td>LeakyReLU(0.5)&sup2;</td><td class="good">-0.0019</td><td>Preserved negative gradient flow in MLP</td></tr>
+      <tr><td>Conservative TTT</td><td class="good">-0.0012</td><td>SGD lr=0.0005, 1-2 epochs at eval time</td></tr>
+      <tr><td>10 GPTQ clips</td><td class="good">-0.0001</td><td>Better quantization at zero training cost</td></tr>
+      <tr><td>Legacy torch.save</td><td class="good">(size)</td><td>645KB smaller artifacts</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h3>Spectacular Failures</h3>
+    <table>
+      <tr><th>Technique</th><th>BPB Impact</th><th>What Happened</th></tr>
+      <tr><td>Depth recurrence</td><td class="bad">+0.035</td><td>Capacity loss > speed gain</td></tr>
+      <tr><td>Label smoothing</td><td class="bad">+0.021</td><td>Model too small for soft targets</td></tr>
+      <tr><td>Int5 quantization</td><td class="bad">+0.019</td><td>31 levels too coarse for MLP weights</td></tr>
+      <tr><td>Adam for TTT</td><td class="bad">+0.142</td><td>Adaptive LR unreliable with few steps</td></tr>
+      <tr><td>eval_seq=4096</td><td class="bad">+0.430</td><td>RoPE 4x extrapolation catastrophic</td></tr>
+    </table>
+    <p class="smaller dim" style="margin-top:0.5em;">~75% of experiments regressed or failed &mdash; typical for frontier ML research</p>
+  </section>
+
+  <section>
+    <div class="demo-prompt">
+      <div class="demo-label">&#9654; Live Demo &mdash; Inside the Agent's Head</div>
+      <p>Show the agent's actual reasoning artifacts:</p>
+      <ul>
+        <li><span class="demo-file">experiments/20260327_212743_leaky_relu_05_squared/notes.md</span><br>
+          <span class="small dim">A good experiment note: hypothesis, result, what it learned, what to try next</span></li>
+        <li><span class="demo-file">agent_logs/agent_20260328_112406_7a3ce624.log</span><br>
+          <span class="small dim">TTT session &mdash; show the agent diagnosing catastrophic forgetting in real time, then iterating to find conservative settings that work. Search for "catastrophic forgetting".</span></li>
+      </ul>
+      <p class="small dim" style="margin-top:0.5em;">Key point: the agent generates genuinely useful ML analysis, not just trial-and-error.</p>
+    </div>
+  </section>
+</section>
+
+<!-- ===== PART 5: INSIGHTS ===== -->
+<section>
+  <section>
+    <h2>Insights</h2>
+    <p class="dim subtitle">What we learned about autonomous ML research</p>
+  </section>
+
+  <section>
+    <h3>The Agent's Strengths</h3>
+    <div class="insight-card">
+      <strong>Systematic hyperparameter characterization.</strong> Maps entire spaces rather than finding one good value. QAT threshold: 0.0 / <span class="good">0.15</span> / 0.20. EMA decay: 0.997 / <span class="good">0.998</span> / 0.999.
+    </div>
+    <div class="insight-card">
+      <strong>Honest self-assessment.</strong> Catches its own attribution errors:
+      <blockquote style="border:none; background:none; padding:0.3em 0; margin:0.3em 0;">
+        "The anchor regularization is actually reducing the TTT benefit slightly. The overall improvement is from getting lucky with more training steps."
+      </blockquote>
+    </div>
+    <div class="insight-card">
+      <strong>Good kill decisions.</strong> Abandoned SwiGLU locally without wasting a $7 RunPod run. Stopped chasing LeakyReLU slope tuning after one confirming experiment.
+    </div>
+  </section>
+
+  <section>
+    <h3>The Agent's Weaknesses</h3>
+    <div class="warning-card">
+      <strong>Local tests are systematically misleading.</strong><br>
+      Depth recurrence: <span class="good">strong local win</span> &rarr; <span class="bad">+0.035 regression at scale</span><br>
+      EMA+SWA blend: <span class="good">"significantly better" locally</span> &rarr; <span class="bad">no improvement at scale</span><br>
+      Grad clip 1.0: <span class="good">clear local win</span> &rarr; <span class="bad">regression at 8-GPU scale</span>
+    </div>
+    <div class="warning-card">
+      <strong>Novel ideas mostly fail.</strong> The two biggest wins came from (1) an engineering improvement (brotli) and (2) copying a competitor (LeakyReLU). Agent's own creative ideas consistently regressed.
+    </div>
+    <div class="warning-card">
+      <strong>Misread competitor ablations.</strong> Believed SOTA's TTT delta was -0.0021 (actually -0.0004). Spent ~5 sessions over-tuning TTT when the real gap was in base model architecture.
+    </div>
+  </section>
+
+  <section>
+    <h3>Key Quote</h3>
+    <blockquote style="font-size: 1em; width: 80%;">
+      "The Muon optimizer needs clean gradient estimates from larger batches &mdash; noise from smaller batches hurts more than extra updates help."
+      <span class="attr">&mdash; Agent session, Mar 27</span>
+    </blockquote>
+    <blockquote style="font-size: 1em; width: 80%; margin-top: 1em;">
+      "Devastating at this model size &mdash; model too small to waste capacity softening targets."
+      <span class="attr">&mdash; Agent on label smoothing, Mar 26</span>
+    </blockquote>
+    <p class="small dim" style="margin-top: 1em;">The agent generates genuinely useful ML insights in its experiment notes.</p>
+  </section>
+
+  <section>
+    <h3>Comparison: Our Approach vs Autoresearch</h3>
+    <table>
+      <tr><th></th><th>Karpathy's Autoresearch</th><th>Our Approach</th></tr>
+      <tr><td>Loop</td><td>Fully automated</td><td>Semi-automated (human review)</td></tr>
+      <tr><td>Compute</td><td>Single GPU</td><td>Local GPU + cloud 8xH100</td></tr>
+      <tr><td>Cost/experiment</td><td>~$0</td><td>~$7</td></tr>
+      <tr><td>Experiments</td><td>700 in 2 days</td><td>79 in 6 days</td></tr>
+      <tr><td>Change scope</td><td>Small tweaks</td><td>Architectural changes OK</td></tr>
+      <tr><td>Planning</td><td>Random/guided search</td><td>Hypothesis-driven</td></tr>
+      <tr><td>Knowledge</td><td>Code-level only</td><td>Reads papers, competitors</td></tr>
+    </table>
+    <p class="small dim" style="margin-top:0.5em;">Different tradeoffs: breadth vs depth. Both find real improvements.</p>
+  </section>
+
+  <section>
+    <h3>Budget Efficiency</h3>
+    <table>
+      <tr><th>Period</th><th>Runs</th><th>Spent</th><th>Improvements</th><th>Wasted On</th></tr>
+      <tr><td>Mar 24 (infra)</td><td>12</td><td>$57</td><td>1</td><td>SSH timeouts, missing deps</td></tr>
+      <tr><td>Mar 25 (rapid)</td><td>20</td><td>$92</td><td>1</td><td>QAT size iterations</td></tr>
+      <tr><td>Mar 26 (compression)</td><td>10</td><td>$59</td><td>1</td><td>Failed LoRA TTT</td></tr>
+      <tr><td>Mar 27 (architecture)</td><td>9</td><td>$68</td><td>1</td><td>Dead-end aux losses</td></tr>
+      <tr><td>Mar 28 (TTT)</td><td>8</td><td>$62</td><td>1</td><td>TTT over-tuning</td></tr>
+      <tr><td>Mar 29 (diminishing)</td><td>4</td><td>$38</td><td>0</td><td>Misread ablation</td></tr>
+    </table>
+    <p class="small dim">~$60-90 per genuine improvement. ~$150 arguably wasted on avoidable mistakes.</p>
+  </section>
+</section>
+
+<!-- ===== PART 6: TAKEAWAYS ===== -->
+<section>
+  <section>
+    <h2>Takeaways</h2>
+  </section>
+
+  <section>
+    <h3>What This Demonstrates</h3>
+    <ol>
+      <li><span class="highlight">AI agents can do real ML research</span> &mdash; not just hyperparameter sweeps, but studying competitors, forming hypotheses, diagnosing failures</li>
+      <li class="fragment"><span class="highlight">The two-tier compute model works</span> &mdash; cheap local tests for rapid iteration, expensive cloud runs for validation</li>
+      <li class="fragment"><span class="highlight">Human-in-the-loop is still valuable</span> &mdash; pointing the agent at the new SOTA entry led to the biggest single improvement</li>
+      <li class="fragment"><span class="highlight">Structured state management matters</span> &mdash; CURRENT_BEST.md, BUDGET.md, and experiment notes give the agent persistent memory across sessions</li>
+    </ol>
+  </section>
+
+  <section>
+    <h3>Open Questions</h3>
+    <ul>
+      <li>How to make local tests more predictive of full-scale results?</li>
+      <li class="fragment">Can the agent learn to generate genuinely novel techniques, not just combine known ones?</li>
+      <li class="fragment">What's the right level of human intervention? Less steering = more autonomy, but the best improvement came from a human hint.</li>
+      <li class="fragment">How does this scale with budget? Would 10x more spend give meaningfully better results, or are we in diminishing returns?</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Thank You</h2>
+    <p class="dim" style="margin-top:1em;">1.1198 BPB &mdash; 0.0004 from SOTA</p>
+    <p class="dim">40 agent sessions, $400 spent</p>
+    <p class="dim" style="margin-top:2em; font-size:0.6em;">Analysis repo: param_golf_analysis/ &mdash; auto-updates with ./update_analysis.sh</p>
+  </section>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: true,
+  transition: 'slide',
+  transitionSpeed: 'fast',
+  center: true,
+  width: 1280,
+  height: 720,
+});
+</script>
+</body>
+</html>
